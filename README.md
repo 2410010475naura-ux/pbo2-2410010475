@@ -351,4 +351,5 @@ Adapun cakupan bantuan AI yang digunakan meliputi:
 1. Membantu memperbaiki kesalahan sintaks (*typo*) hasil penyalinan skrip SQL dan kode Java dari modul praktikum agar dapat dieksekusi di phpMyAdmin serta dikompilasi tanpa error di Apache NetBeans.
 2. Membantu memecahkan kendala teknis (*troubleshooting*) selama proses konfigurasi proyek Maven, `config.properties`, serta sinkronisasi Git (`pull` dan `push`).
 3. Memberikan panduan pemahaman konsep koneksi JDBC, `PreparedStatement`, pencegahan *SQL injection*, dan *constraint* database dalam menjawab pertanyaan analisis pada Eksperimen 6 serta Pertanyaan Refleksi.
+
 Seluruh pembuatan database, perakitan proyek Maven, pengujian seluruh kelas konsol di NetBeans, serta pengunggahan ke repository GitHub dilakukan dan dipahami secara mandiri oleh saya.
