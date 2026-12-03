@@ -304,3 +304,51 @@ Adapun cakupan bantuan AI yang digunakan meliputi:
 2. Membantu memecahkan kendala teknis (*troubleshooting*) saat proses kompilasi dan pemuatan komponen kustom di GUI Builder.
 3. Memberikan panduan pemahaman konsep arsitektur Model-View-Controller (MVC) dan Data Access Object (DAO) dalam menjawab pertanyaan analisis pada Eksperimen 6.
 Seluruh struktur proyek, perancangan antarmuka (GUI), pengujian fungsionalitas aplikasi, serta pengunggahan ke repository GitHub dilakukan dan dipahami secara mandiri oleh saya.
+
+---
+
+## 📌 Pertemuan 11 (P11): Akses Database dengan JDBC (`p11-jdbc-dasar`)
+
+**📸 Bukti Hasil Eksekusi Program CrudaAnggotaKonsol (Screenshot):**
+<img width="275" height="337" alt="Screenshot 2026-12-03 175307" src="https://github.com/user-attachments/assets/58af05a4-603f-4fcb-85c1-82f2c6a28f7c" />
+
+**📝 Analisis Latihan Mandiri (`CrudAnggotaKonsol`)**
+- Coba juga menghapus anggota `2410010001`. Jelaskan mengapa MySQL menolaknya.
+Jawaban: MySQL menolak penghapusan data anggota dengan NPM `2410010001` (`Siti Rahmah`, `id = 1`) dengan error **`SQLIntegrityConstraintViolationException: Cannot delete or update a parent row: a foreign key constraint fails`**. Hal ini terjadi karena `id` milik anggota tersebut sedang direferensikan sebagai *foreign key* (`anggota_id = 1`) pada tabel `peminjaman` melalui constraint **`fk_peminjaman_anggota`**, sehingga MySQL mencegah penghapusan data induk (*parent row*) demi menjaga integritas referensial data.
+
+**📝 Eksperimen Praktikum 6**
+1. Klik Stop di Laragon, lalu jalankan `UjiKoneksi`. Pesan apa yang muncul?
+Jawaban: Muncul pesan **`Koneksi gagal: Communications link failure`** (disertai keterangan *Connection refused*), karena layanan server database MySQL di Laragon dalam keadaan mati (*stopped*) sehingga tidak ada proses yang mendengarkan permintaan koneksi pada port `3306`.
+
+2. Ganti nama `config.properties` menjadi `config.txt`, lalu jalankan `UjiKoneksi`. Exception apa yang terjadi dan dari method mana?
+Jawaban: Terjadi exception **`java.lang.IllegalStateException`** dengan pesan `"File config.properties tidak ditemukan. Salin config.example.properties menjadi config.properties."` yang dilempar (*thrown*) dari method **`bacaKonfigurasi()`** di dalam kelas **`KoneksiDatabase`**.
+
+3. Di `CrudBukuKonsol`, ubah kode `PBO-101` menjadi `PBO-001`. Mengapa INSERT ditolak? Constraint apa yang bekerja?
+Jawaban: Perintah `INSERT` ditolak oleh MySQL dengan error **`SQLIntegrityConstraintViolationException: Duplicate entry 'PBO-001' for key 'buku.kode'`** karena kode `'PBO-001'` sudah terdaftar di dalam tabel `buku`. Constraint yang bekerja adalah **`UNIQUE`** pada kolom `kode`.
+
+4. Di method `cariJudul`, apa yang terjadi jika baris `ps.setString(1, "%" + kata + "%")` dihapus?
+Jawaban: Program gagal menjalankan query dan melemparkan **`SQLException: No value specified for parameter 1`**, karena placeholder tanda tanya (`?`) pada query `WHERE judul LIKE ?` belum diisi nilainya sebelum `ps.executeQuery()` dijalankan.
+
+**📝 Pertanyaan Refleksi**
+1. Apa perbedaan `executeQuery` dan `executeUpdate`?
+Jawaban: `executeQuery()` digunakan untuk menjalankan query pembacaan data (**`SELECT`**) dan mengembalikan objek **`ResultSet`** berisi baris hasil query, sedangkan `executeUpdate()` digunakan untuk perintah manipulasi data (**`INSERT`**, **`UPDATE`**, **`DELETE`**) atau DDL dan mengembalikan nilai **`int`** berupa jumlah baris yang terpengaruh.
+
+2. Mengapa nomor parameter `PreparedStatement` dimulai dari 1 dan tidak mengikuti urutan kolom tabel?
+Jawaban: Karena penomoran parameter pada `PreparedStatement` menghitung urutan kemunculan placeholder tanda tanya (**`?`**) di dalam teks query SQL dari kiri ke kanan (dimulai dari indeks `1`), bukan berdasarkan posisi kolom di dalam struktur tabel database.
+
+3. Jelaskan dengan kata-kata sendiri mengapa input `admin' -- ` dapat membuat login tembus.
+Jawaban: Pada query yang disusun dengan penggabungan string, tanda kutip tunggal (`'`) setelah `admin` menutup string username lebih awal, lalu tanda dua strip diikuti spasi (`-- `) dibaca oleh MySQL sebagai awal komentar SQL. Akibatnya, seluruh sisa query di belakangnya—termasuk pengecekan `AND password_hash = ...`—diabaikan oleh database, sehingga query cukup memeriksa apakah username `admin` ada di tabel dan login langsung berhasil tanpa memeriksa kata sandi.
+
+4. Apa akibatnya jika `Connection` tidak pernah ditutup pada aplikasi yang berjalan lama?
+Jawaban: Setiap koneksi yang dibuka memakai memori dan slot sesi aktif di server MySQL. Jika tidak pernah ditutup, jumlah koneksi aktif akan terus menumpuk hingga mencapai batas maksimal (`max_connections`), yang mengakibatkan kebocoran sumber daya (*resource leak*) dan membuat MySQL menolak permintaan koneksi baru dari pengguna maupun aplikasi lain.
+
+5. Mengapa kredensial database tidak boleh ditulis di dalam kode?
+Jawaban: Jika kredensial (URL, username, dan password) ditulis langsung (*hardcoded*) di dalam kode sumber, informasi sensitif tersebut akan ikut terunggah ke repositori publik seperti GitHub dan berisiko disalahgunakan; selain itu, konfigurasi menjadi sulit diubah saat aplikasi dipindahkan ke komputer atau server berbeda tanpa harus mengompilasi ulang kode.
+
+**📝 Deklarasi Penggunaan AI:**
+Dalam pengerjaan tugas Praktikum Pemrograman Berorientasi Objek 2 (Pertemuan 11: Akses Database dengan JDBC) ini, saya menggunakan bantuan kecerdasan buatan (**Google Gemini**) sebagai pendamping belajar (*coding assistant*).
+Adapun cakupan bantuan AI yang digunakan meliputi:
+1. Membantu memperbaiki kesalahan sintaks (*typo*) hasil penyalinan skrip SQL dan kode Java dari modul praktikum agar dapat dieksekusi di phpMyAdmin serta dikompilasi tanpa error di Apache NetBeans.
+2. Membantu memecahkan kendala teknis (*troubleshooting*) selama proses konfigurasi proyek Maven, `config.properties`, serta sinkronisasi Git (`pull` dan `push`).
+3. Memberikan panduan pemahaman konsep koneksi JDBC, `PreparedStatement`, pencegahan *SQL injection*, dan *constraint* database dalam menjawab pertanyaan analisis pada Eksperimen 6 serta Pertanyaan Refleksi.
+Seluruh pembuatan database, perakitan proyek Maven, pengujian seluruh kelas konsol di NetBeans, serta pengunggahan ke repository GitHub dilakukan dan dipahami secara mandiri oleh saya.
