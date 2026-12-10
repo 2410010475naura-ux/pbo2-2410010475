@@ -353,3 +353,49 @@ Adapun cakupan bantuan AI yang digunakan meliputi:
 3. Memberikan panduan pemahaman konsep koneksi JDBC, `PreparedStatement`, pencegahan *SQL injection*, dan *constraint* database dalam menjawab pertanyaan analisis pada Eksperimen 6 serta Pertanyaan Refleksi.
 
 Seluruh pembuatan database, perakitan proyek Maven, pengujian seluruh kelas konsol di NetBeans, serta pengunggahan ke repository GitHub dilakukan dan dipahami secara mandiri oleh saya.
+
+---
+
+## 📌 Pertemuan 12 (P12): Integrasi GUI dan Database dengan DAO (`p12-dao-jdbc-siperpus`)
+
+**📝 Eksperimen Praktikum 6**
+1. Tambahkan satu buku, tutup aplikasi, lalu jalankan lagi. Bandingkan dengan perilaku aplikasi Pertemuan 10.
+Jawaban: Data buku baru tersebut **tetap tersimpan dan muncul kembali** di `JTable` saat aplikasi dijalankan ulang karena data ditulis secara permanen ke tabel `buku` di database MySQL melalui **`BukuDaoJdbc`**. Hal ini berbeda dengan Pertemuan 10 (**`BukuDaoMemori`**), di mana seluruh perubahan data hilang setiap kali aplikasi ditutup karena hanya disimpan sementara di memori (`ArrayList`).
+
+2. Pilih buku `PBO-001` lalu klik Hapus. Mengapa penghapusan ditolak, dan dari mana pesan tersebut berasal?
+Jawaban: Penghapusan ditolak dengan dialog kesalahan bertuliskan: **`"Buku tidak dapat dihapus karena sudah memiliki riwayat peminjaman."`** Hal ini terjadi karena baris data buku `PBO-001` masih direferensikan sebagai *foreign key* pada tabel `peminjaman`, sehingga MySQL melempar **`SQLIntegrityConstraintViolationException`**. Pesan ramah pengguna tersebut berasal dari blok `catch (SQLIntegrityConstraintViolationException e)` di dalam method **`hapus(int id)`** pada kelas **`BukuDaoJdbc`**, yang membungkus error database menjadi **`DataAksesException`** lalu ditampilkan oleh **`BukuController.jalankan()`**.
+
+3. Klik Stop di Laragon, lalu klik tombol Cari. Pesan apa yang muncul? Jalankan kembali MySQL setelahnya.
+Jawaban: Muncul dialog kesalahan bertuliskan **`"Data buku gagal dibaca. Detail: Communications link failure..."`** (disertai keterangan bahwa *driver* gagal terhubung ke server MySQL). Aplikasi tetap berjalan normal tanpa mengalami *crash* atau *force close* karena **`DataAksesException`** ditangkap secara terpusat oleh method **`jalankan()`** pada kelas **`BukuController`**.
+
+4. Di HeidiSQL, jalankan `UPDATE buku SET judul = 'Pro Git Edisi 2' WHERE kode = 'GIT-001'`, lalu klik Cari di aplikasi. Mengapa tabel langsung berubah?
+Jawaban: Judul buku `GIT-001` pada `JTable` langsung berubah menjadi `Pro Git Edisi 2` karena menekan tombol **Cari** memicu method **`muatData()`** pada **`BukuController`**. Method tersebut memanggil **`BukuDaoJdbc.cari()`** yang mengeksekusi query `SELECT` langsung ke server MySQL dan memperbarui isi **`BukuTableModel`** dengan data terbaru dari `ResultSet`.
+
+5. Ganti kembali `new BukuDaoJdbc()` menjadi `BukuDaoMemori.denganContoh()`. Apakah aplikasi masih berjalan saat MySQL mati?
+Jawaban: **Ya, aplikasi tetap berjalan lancar** tanpa pesan error meskipun layanan MySQL di Laragon dalam keadaan mati (*stopped*), karena **`BukuDaoMemori`** membaca dan menyimpan data langsung dari `ArrayList` di memori internal Java tanpa membuka koneksi JDBC ke server database.
+
+**📝 Pertanyaan Refleksi**
+1. Mengapa `AplikasiBuku` cukup mengubah satu baris untuk berpindah dari memori ke MySQL?
+Jawaban: Karena penerapan **pola DAO dan pemrograman terhadap interface (`BukuDao`)**. Baik **`BukuDaoMemori`** maupun **`BukuDaoJdbc`** mengimplementasikan kontrak method yang sama dari interface **`BukuDao`**, sementara **`BukuController`** dan **`PanelBuku`** tidak bergantung pada kode SQL sama sekali sehingga cukup mengganti objek implementasi DAO saat inisialisasi di **`AplikasiBuku`**.
+
+2. Apa keuntungan membungkus `SQLException` menjadi `DataAksesException`?
+Jawaban: **`DataAksesException`** merupakan *unchecked exception* (turunan `RuntimeException`), sehingga kontrak method pada interface **`BukuDao`** tetap bersih tanpa harus mendeklarasikan `throws SQLException` yang terikat pada teknologi JDBC. Selain itu, pesan error teknis SQL dapat diterjemahkan menjadi pesan yang mudah dipahami pengguna dan ditangani terpusat di satu tempat pada **`BukuController`**.
+
+3. Mengapa pemeriksaan kode ganda dilakukan di controller walaupun MySQL sudah memiliki constraint `UNIQUE`?
+Jawaban: Agar aplikasi dapat memberikan umpan balik yang spesifik, cepat, dan ramah pengguna (seperti membuka kembali dialog input tanpa menghapus isian sebelumnya) sebelum perintah SQL dikirim ke database, sedangkan constraint **`UNIQUE`** di MySQL tetap berfungsi sebagai lapisan pengaman integritas data terakhir.
+
+4. Kelas mana yang perlu diuji ulang jika struktur tabel `buku` berubah?
+Jawaban: Kelas **`Buku`** (atribut dan constructor model), **`BukuDaoJdbc`** (query SQL `SELECT`/`INSERT`/`UPDATE`, pemetaan kolom pada method `keBuku()`, dan `isiParameter()`), serta **`PanelBuku` / `DialogBuku` / `BukuTableModel`** apabila perubahan kolom tersebut juga perlu ditampilkan atau diinputkan pada antarmuka pengguna.
+
+5. Bagaimana kelompok Anda membagi pekerjaan DAO, view, dan controller untuk dua tabel master?
+Jawaban: Pekerjaan dibagi secara paralel berdasarkan lapisan arsitektur MVC-DAO pada dua tabel master proyek kelompok (**GoRent**): satu anggota menyiapkan skrip SQL (`database/db_gorent.sql`) beserta konfigurasi koneksi (`Database.java` dan `DataAksesException.java`); satu anggota mengimplementasikan kelas JDBC DAO untuk kedua tabel master menggunakan `PreparedStatement`; serta dua anggota lainnya menyusun antarmuka Swing (`Panel` & `Dialog`) dan kelas `Controller` yang membungkus setiap aksi CRUD dengan penanganan `DataAksesException`.
+
+**📝 Deklarasi Penggunaan AI:**
+Dalam pengerjaan tugas Praktikum Pemrograman Berorientasi Objek 2 (Pertemuan 12: Integrasi GUI dan Database dengan DAO) ini, saya menggunakan bantuan kecerdasan buatan (**Google Gemini**) sebagai pendamping belajar (*coding assistant*).
+Adapun cakupan bantuan AI yang digunakan meliputi:
+1. Membantu penyusunan dan pengecekan kode implementasi koneksi serta akses data JDBC (`Database.java`, `DataAksesException.java`, `BukuDaoJdbc.java`, dan penyesuaian `BukuController.java`) agar sesuai dengan arsitektur MVC-DAO.
+2. Membantu memecahkan kendala teknis (*troubleshooting*) saat penyalinan proyek Maven `p12-dao-jdbc-siperpus`, konfigurasi `pom.xml`, serta penempatan file `config.properties` dan `.gitignore` di Apache NetBeans.
+3. Memberikan panduan pemahaman konsep pola DAO, pemetaan `ResultSet`, penanganan *exception* database, dan validasi integritas data dalam menjawab pertanyaan analisis pada Eksperimen 6 serta Pertanyaan Refleksi.
+
+Seluruh pembuatan paket dan kelas di Apache NetBeans, pengujian seluruh operasi CRUD serta 5 skenario eksperimen dengan MySQL di Laragon, hingga pengunggahan ke repository GitHub dilakukan dan dipahami secara mandiri oleh saya.
+
