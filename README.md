@@ -399,3 +399,50 @@ Adapun cakupan bantuan AI yang digunakan meliputi:
 
 Seluruh pembuatan paket dan kelas di Apache NetBeans, pengujian seluruh operasi CRUD serta 5 skenario eksperimen dengan MySQL di Laragon, hingga pengunggahan ke repository GitHub dilakukan dan dipahami secara mandiri oleh saya.
 
+---
+
+## 📌 Pertemuan 13 (P13): Exception Handling dan Unit Test (`p13-exception-junit`)
+
+**📸 Bukti Hasil Eksekusi Unit Test JUnit 5 (Screenshot):**
+<img width="428" height="134" alt="image" src="https://github.com/user-attachments/assets/a8b67137-7812-4c87-b1f4-7227a3e83774" />
+
+**📝 Catatan Hasil Eksperimen Praktikum 6**
+1. Ubah `DENDA_PER_HARI` menjadi `2000`.
+   Jawaban: Saat test dijalankan ulang, terdapat **3 test gagal** pada `PeminjamanServiceTest`, yaitu:
+   - `kembaliTerlambatDikenaiDenda`: `expected: <3000> but was: <6000>`
+   - `hitungDendaSesuaiHariTerlambat(1, 1000)`: `expected: <1000> but was: <2000>`
+   - `hitungDendaSesuaiHariTerlambat(5, 5000)`: `expected: <5000> but was: <10000>`
+   Hal ini terjadi karena seluruh perhitungan denda berlipat ganda menjadi Rp2.000/hari, sehingga tidak lagi sesuai dengan ekspektasi aturan bisnis Rp1.000/hari pada unit test.
+
+2. Pada `hitungDenda`, ganti `Math.max(0, hariTerlambat) * DENDA_PER_HARI` menjadi `hariTerlambat * DENDA_PER_HARI`.
+   Jawaban: Test berparameter **`hitungDendaSesuaiHariTerlambat(-2, 0)`** gagal dengan pesan **`expected: <0> but was: <-2000>`**. Tanpa fungsi `Math.max(0, ...)`, pengembalian buku 2 hari lebih awal dari jatuh tempo justru menghasilkan denda bernilai negatif.
+
+3. Pada `kembalikan`, jadikan pemeriksaan `sudahKembali()` sebagai komentar.
+   Jawaban: Test **`kembalikanDuaKaliDitolak`** gagal dengan pesan **`Expected AturanPeminjamanException to be thrown, but nothing was thrown.`**. Karena validasi pengembalian ganda dimatikan, buku dapat dikembalikan dua kali berturut-turut dan stok buku berisiko bertambah dua kali lipat dari jumlah seharusnya.
+
+4. Hapus anotasi `@BeforeEach` pada `PeminjamanServiceTest`.
+   Jawaban: Seluruh test mengalami error **`NullPointerException`** (karena method `siapkanData()` tidak pernah dieksekusi sebelum setiap test), sehingga objek `service`, `bukuDao`, `buku`, dan `anggota` masih bernilai `null` saat test berjalan.
+
+**📝 Pertanyaan Refleksi**
+1. Mengapa `AturanPeminjamanException` *checked*, sedangkan `DataAksesException` *unchecked*?
+   Jawaban: `AturanPeminjamanException` dibuat *checked* (turunan `Exception`) karena kondisi seperti stok habis, batas pinjam tercapai, atau pengembalian ganda adalah kondisi bisnis wajar yang memang harus diantisipasi dan ditangani oleh pemanggil (misalnya menampilkan pesan ke pengguna). Sebaliknya, `DataAksesException` dibuat *unchecked* (turunan `RuntimeException`) karena kegagalan teknis database jarang bisa diperbaiki langsung di setiap tempat pemanggilan sehingga cukup ditangani secara terpusat di lapisan atas.
+
+2. Apa perbedaan pesan untuk pengguna dan catatan log untuk programmer?
+   Jawaban: Pesan untuk pengguna ditulis singkat, jelas, dan dalam bahasa sehari-hari yang ramah agar pengguna tahu apa yang harus dilakukan (contoh: `"Stok buku sedang habis."`). Sementara itu, catatan log (`java.util.logging`) berisi informasi teknis seperti waktu kejadian, nama kelas, ID transaksi, atau detail error yang dibutuhkan programmer untuk melacak aktivitas sistem dan *debugging*.
+
+3. Mengapa unit test service tidak memakai MySQL?
+   Jawaban: Karena unit test `PeminjamanService` menggunakan implementasi DAO di memori (`BukuDaoMemori`, `AnggotaDaoMemori`, `PeminjamanDaoMemori`). Pendekatan ini membuat pengujian berjalan jauh lebih cepat (hanya dalam hitungan milidetik), terisolasi, tidak bergantung pada layanan MySQL yang sedang menyala, dan tidak mengotori data asli di database.
+
+4. Test mana yang gagal pada eksperimen nomor 2, dan apa arti kegagalan tersebut?
+   Jawaban: Test yang gagal adalah `hitungDendaSesuaiHariTerlambat` pada kasus input **`selisihHari = -2`** (`expected: <0> but was: <-2000>`). Kegagalan tersebut menunjukkan bahwa tanpa pembatasan nilai minimum `0` (`Math.max`), logika perhitungan denda memiliki bug karena menghasilkan nilai denda negatif saat buku dikembalikan lebih cepat dari tanggal jatuh tempo.
+
+5. Apa manfaat menulis test lebih dahulu seperti pada latihan perpanjangan?
+   Jawaban: Dengan adanya test terlebih dahulu, spesifikasi dan batasan aturan bisnis (tambah 7 hari, maksimal 1 kali perpanjangan, tidak boleh terlambat, dan tidak boleh sudah dikembalikan) menjadi sangat jelas sejak awal. Selain itu, kita bisa langsung memastikan apakah kode method `perpanjang()` yang ditulis sudah benar dan bebas regresi cukup dengan menjalankan ulang seluruh test hingga hijau semua.
+
+**📝 Deklarasi Penggunaan AI:**
+Dalam pengerjaan tugas Praktikum Pemrograman Berorientasi Objek 2 (Pertemuan 13: Exception Handling dan Unit Test) ini, saya menggunakan bantuan kecerdasan buatan (**Google Gemini**) sebagai pendamping belajar (*coding assistant*).
+Adapun cakupan bantuan AI yang digunakan meliputi:
+1. Membantu menyusun struktur proyek Maven `p13-exception-junit`, konfigurasi dependensi JUnit 5 di `pom.xml`, serta merapikan sintaks kode Java dari modul praktikum.
+2. Membantu memverifikasi implementasi method `perpanjang()` pada `PeminjamanService` agar seluruh 33 skenario pengujian (`ValidatorTest`, `PeminjamanServiceTest`, dan `PerpanjanganTest`) lulus.
+3. Memberikan panduan pemahaman konsep *checked/unchecked exception*, `java.util.logging`, dan *unit testing* JUnit 5 dalam menyusun catatan eksperimen serta menjawab pertanyaan refleksi.
+Seluruh pembuatan proyek di Apache NetBeans, pelaksanaan *unit test*, pengambilan bukti *screenshot*, hingga pengunggahan ke repository GitHub dilakukan dan dipahami secara mandiri oleh saya.
